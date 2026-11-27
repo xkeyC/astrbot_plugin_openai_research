@@ -42,9 +42,9 @@ class OpenAIResearchTool(FunctionTool):
         "Research a topic on the web and return a cited report: an OpenAI model "
         "searches and reads pages itself (OpenAI web search) and answers, usually "
         "in 20-60 seconds. The default research tool: use it first, for any topic "
-        "and language. For information mostly published in Chinese (Chinese "
-        "sites and news, Tieba, Bilibili, Weibo, Zhihu, Chinese communities) use "
-        "deepseek_research instead."
+        "and language, Chinese included. Only when it cannot find information "
+        "published in Chinese (Chinese sites and news, Tieba, Bilibili, Weibo, "
+        "Zhihu), try deepseek_research."
     )
     parameters: dict = field(
         default_factory=lambda: {
@@ -97,7 +97,7 @@ class OpenAIResearchTool(FunctionTool):
     "openai_research",
     "xkeyC",
     "Web research by an OpenAI model with its hosted web search",
-    "0.1.0",
+    "0.1.1",
 )
 class OpenAIResearchPlugin(Star):
     def __init__(self, context: Context, config: dict) -> None:

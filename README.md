@@ -2,7 +2,7 @@
 
 AstrBotX（Codex runner）插件：给主 agent 一个 `openai_research` 工具。一次调用就是一次 OpenAI Responses API 请求，带上服务端自带的 `web_search` 工具：模型自己搜索、阅读网页并作答，返回带引用的报告。
 
-它是默认的调研工具。中文为主的信息（中文网站和新闻、贴吧、B 站、微博、知乎、中文社区）交给 [deepseek_research](https://github.com/xkeyC/astrbot_plugin_deepseek_research)，两个工具的描述里都写明了这个分工。
+它是默认的调研工具，中文信息也先用它。只有它查不到的中文信息（中文网站和新闻、贴吧、B 站、微博、知乎）才交给 [deepseek_research](https://github.com/xkeyC/astrbot_plugin_deepseek_research)，两个工具的描述里都写明了这个分工。
 
 ## 工具
 
