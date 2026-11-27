@@ -1,0 +1,48 @@
+{
+    "api_key": {
+        "description": "API Key",
+        "type": "string",
+        "hint": "Responses API 的 Key（OpenAI 或兼容的中转），必填",
+        "obvious_hint": true
+    },
+    "base_url": {
+        "description": "API 地址",
+        "type": "string",
+        "default": "https://api.openai.com/v1",
+        "hint": "到 /v1 为止，插件请求 <base_url>/responses；需支持 web_search 工具"
+    },
+    "model": {
+        "description": "模型",
+        "type": "string",
+        "default": "gpt-6.1-terra"
+    },
+    "reasoning_effort": {
+        "description": "推理强度",
+        "type": "string",
+        "default": "low",
+        "hint": "low / medium / high；越高越慢"
+    },
+    "search_context_size": {
+        "description": "搜索上下文大小",
+        "type": "string",
+        "default": "",
+        "hint": "留空用服务端默认；low / medium / high，越大越全面也越慢、越贵"
+    },
+    "idle_timeout_s": {
+        "description": "无输出超时（秒）",
+        "type": "int",
+        "default": 90,
+        "hint": "流式请求，多久没有收到新事件就放弃；不限制总时长。在超时会取消工具的运行里（旧版 AstrBot、tool_loop_agent、后台任务），另受 tool_call_timeout 限制，再减 10 秒余量"
+    },
+    "result_max_chars": {
+        "description": "返回给主 agent 的报告最大字符数",
+        "type": "int",
+        "default": 8000
+    },
+    "proxy": {
+        "description": "访问 API 的 HTTP 代理",
+        "type": "string",
+        "default": "",
+        "hint": "如 http://127.0.0.1:7890；留空直连"
+    }
+}
