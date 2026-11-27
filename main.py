@@ -62,7 +62,7 @@ class OpenAIResearchTool(FunctionTool):
                 "time_range": {
                     "type": "string",
                     "description": "Optional. Publication time of sources: 7d / 2w "
-                    "/ 3m / 1y (until today), a date such as 2025 or 2025-06-01 "
+                    "/ 3m / 1y or day / week / month / year (until today), a date such as 2025 or 2025-06-01 "
                     "(from then on), or A..B such as 2025-01-01..2025-06-30.",
                 },
                 "domains": {
@@ -97,7 +97,7 @@ class OpenAIResearchTool(FunctionTool):
     "openai_research",
     "xkeyC",
     "Web research by an OpenAI model with its hosted web search",
-    "0.1.3",
+    "0.1.4",
 )
 class OpenAIResearchPlugin(Star):
     def __init__(self, context: Context, config: dict) -> None:

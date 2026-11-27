@@ -25,8 +25,13 @@ def test_time_ranges():
     assert parse_time_range("7d", TODAY) == ("2026-11-21", "")
     assert parse_time_range("2025-01..2025-06-30", TODAY) == ("2025-01", "2025-06-30")
     assert parse_time_range("", TODAY) == ("", "")
+    # Words models write instead of 7d / 1m.
+    assert parse_time_range("week", TODAY) == ("2026-11-21", "")
+    assert parse_time_range("past month", TODAY) == ("2026-10-29", "")
+    assert parse_time_range("last_year", TODAY) == ("2025-11-28", "")
+    assert parse_time_range("24h", TODAY) == ("2026-11-27", "")
     with pytest.raises(ValueError):
-        parse_time_range("last week", TODAY)
+        parse_time_range("recently", TODAY)
 
 
 def test_request_has_web_search_filters_and_effort():
