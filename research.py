@@ -22,6 +22,12 @@ JsonObject = dict[str, Any]
 # Statuses worth one more try after a pause.
 RETRY_STATUSES = (408, 429, 500, 502, 503, 504)
 
+SEARCH_MODES: dict[str, JsonObject] = {
+    "live": {"external_web_access": True},
+    "cached": {"external_web_access": False},
+    "indexed": {"external_web_access": True, "indexed_web_access": True},
+}
+
 INSTRUCTIONS = """You are a web research assistant. Use web search to answer the \
 research task with current, verifiable information. Search several times with focused \
 queries where useful (English and the task's language), prefer primary and recent \
@@ -74,6 +80,7 @@ def build_request(
     reasoning_effort: str,
     search_context_size: str,
     report_chars: int,
+    search_mode: str = "live",
 ) -> JsonObject:
     """The Responses API request body for one research task."""
     lines = [
@@ -86,7 +93,10 @@ def build_request(
             f"Only use sources published in {after or 'any time'} .. "
             f"{before or 'now'}; say so if there are none."
         )
-    search: JsonObject = {"type": "web_search"}
+    # How fresh results are (Codex's web_search modes): live fetches pages
+    # now, cached answers from OpenAI's cache only, indexed fetches live but
+    # only URLs in OpenAI's index.
+    search: JsonObject = {"type": "web_search", **SEARCH_MODES.get(search_mode, {})}
     if search_context_size in ("low", "medium", "high"):
         search["search_context_size"] = search_context_size
     if domains:

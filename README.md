@@ -40,6 +40,7 @@ AstrBotX（Codex runner）插件：给主 agent 一个 `openai_research` 工具�
 | `model` | `gpt-6.1-terra` | |
 | `reasoning_effort` | `low` | 越高越慢 |
 | `search_context_size` | 空（服务端默认） | `low` / `medium` / `high` |
+| `search_mode` | `live` | 搜索时效：`live` 实时联网；`cached` 只用 OpenAI 缓存（可能不是最新）；`indexed` 实时抓取但只限已收录网址 |
 | `idle_timeout_s` | 90 | 无输出超时 |
 | `result_max_chars` | 8000 | 超过就存进沙箱 |
 | `proxy` | 空 | 留空跟随 AstrBot 的代理设置（`http_proxy` / `no_proxy`）；填了就用这里的 |

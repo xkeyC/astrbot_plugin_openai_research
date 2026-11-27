@@ -28,6 +28,17 @@
         "default": "",
         "hint": "留空用服务端默认；low / medium / high，越大越全面也越慢、越贵"
     },
+    "search_mode": {
+        "description": "搜索时效",
+        "type": "string",
+        "default": "live",
+        "options": [
+            "live",
+            "cached",
+            "indexed"
+        ],
+        "hint": "live：实时联网抓取；cached：只用 OpenAI 的缓存（可能不是最新）；indexed：实时抓取，但只限 OpenAI 已收录的网址"
+    },
     "idle_timeout_s": {
         "description": "无输出超时（秒）",
         "type": "int",

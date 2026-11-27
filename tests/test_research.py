@@ -46,6 +46,7 @@ def test_request_has_web_search_filters_and_effort():
     assert body["tools"] == [
         {
             "type": "web_search",
+            "external_web_access": True,
             "search_context_size": "medium",
             "filters": {"allowed_domains": ["github.com"]},
         }
@@ -67,7 +68,8 @@ def test_request_has_web_search_filters_and_effort():
         search_context_size="",
         report_chars=100,
     )
-    assert plain["tools"] == [{"type": "web_search"}] and "reasoning" not in plain
+    assert plain["tools"] == [{"type": "web_search", "external_web_access": True}]
+    assert "reasoning" not in plain
 
 
 def test_parse_takes_the_last_message_its_citations_and_the_searches():
@@ -153,3 +155,30 @@ def test_the_save_code_writes_the_text_and_prints_its_mark(tmp_path):
     )
     assert "@@OAR@@n0nce@@" in out.stdout, out.stderr
     assert path.read_text(encoding="utf-8") == text
+
+
+def test_search_modes():
+    def tool(mode):
+        return build_request(
+            model="m",
+            question="q",
+            instruction="",
+            after="",
+            before="",
+            domains=[],
+            today=TODAY,
+            reasoning_effort="",
+            search_context_size="",
+            report_chars=100,
+            search_mode=mode,
+        )["tools"][0]
+
+    assert tool("live") == {"type": "web_search", "external_web_access": True}
+    assert tool("cached") == {"type": "web_search", "external_web_access": False}
+    assert tool("indexed") == {
+        "type": "web_search",
+        "external_web_access": True,
+        "indexed_web_access": True,
+    }
+    # Unknown: the server's default.
+    assert tool("") == {"type": "web_search"}

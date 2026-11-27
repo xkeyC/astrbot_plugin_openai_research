@@ -97,7 +97,7 @@ class OpenAIResearchTool(FunctionTool):
     "openai_research",
     "xkeyC",
     "Web research by an OpenAI model with its hosted web search",
-    "0.1.2",
+    "0.1.3",
 )
 class OpenAIResearchPlugin(Star):
     def __init__(self, context: Context, config: dict) -> None:
@@ -167,6 +167,7 @@ class OpenAIResearchPlugin(Star):
             today=date.today(),
             reasoning_effort=str(self.config.get("reasoning_effort") or "low"),
             search_context_size=str(self.config.get("search_context_size") or ""),
+            search_mode=str(self.config.get("search_mode") or "live"),
             report_chars=int(report_chars * 0.8),
         )
         started = time.monotonic()
