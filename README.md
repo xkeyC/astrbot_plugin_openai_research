@@ -42,7 +42,7 @@ AstrBotX（Codex runner）插件：给主 agent 一个 `openai_research` 工具�
 | `search_context_size` | 空（服务端默认） | `low` / `medium` / `high` |
 | `idle_timeout_s` | 90 | 无输出超时 |
 | `result_max_chars` | 8000 | 超过就存进沙箱 |
-| `proxy` | 空 | 访问 API 的 HTTP 代理 |
+| `proxy` | 空 | 留空跟随 AstrBot 的代理设置（`http_proxy` / `no_proxy`）；填了就用这里的 |
 
 ## 测试
 

@@ -146,3 +146,29 @@ async def test_an_overloaded_api_is_tried_again_once():
         await client.close()
         await runner.cleanup()
     assert data["output"] == [ITEM] and len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_astrbots_proxy_setting_is_followed(monkeypatch):
+    """AstrBot puts its proxy in http(s)_proxy / no_proxy; requests follow it."""
+    events = [{"type": "response.completed", "response": {"output": [ITEM]}}]
+    handler, calls = _stream(events)
+    runner, client = await _serve(handler)
+    try:
+        # A proxy nobody listens on: going through it fails.
+        for name in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"):
+            monkeypatch.setenv(name, "http://127.0.0.1:9")
+        monkeypatch.setenv("no_proxy", "")
+        monkeypatch.setenv("NO_PROXY", "")
+        with pytest.raises(RuntimeError, match="network error"):
+            await client.create({"model": "m"}, idle_s=2.0)
+        assert calls == []
+        await client.close()
+        # no_proxy for the host: straight there.
+        monkeypatch.setenv("no_proxy", "127.0.0.1")
+        monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+        data = await client.create({"model": "m"}, idle_s=2.0)
+        assert data["output"] == [ITEM]
+    finally:
+        await client.close()
+        await runner.cleanup()

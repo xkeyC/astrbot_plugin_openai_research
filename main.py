@@ -97,7 +97,7 @@ class OpenAIResearchTool(FunctionTool):
     "openai_research",
     "xkeyC",
     "Web research by an OpenAI model with its hosted web search",
-    "0.1.1",
+    "0.1.2",
 )
 class OpenAIResearchPlugin(Star):
     def __init__(self, context: Context, config: dict) -> None:

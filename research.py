@@ -194,7 +194,10 @@ class OpenAIResearch:
                 the stream stalled.
         """
         if self._session is None or self._session.closed:
-            self._session = aiohttp.ClientSession()
+            # AstrBot puts its proxy setting (http_proxy / no_proxy) in the
+            # environment; trust_env follows it. The plugin's own proxy, when
+            # set, is passed per request and wins.
+            self._session = aiohttp.ClientSession(trust_env=True)
         loop = asyncio.get_running_loop()
         deadline = None if deadline_s is None else loop.time() + deadline_s
         headers = {
