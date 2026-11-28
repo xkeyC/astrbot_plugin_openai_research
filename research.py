@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import logging
 import re
 from datetime import date, timedelta
 from typing import Any
@@ -19,8 +20,21 @@ import aiohttp
 
 JsonObject = dict[str, Any]
 
+logger = logging.getLogger("astrbot")
+
 # Statuses worth one more try after a pause.
 RETRY_STATUSES = (408, 429, 500, 502, 503, 504)
+
+# Pauses before each new try of an overloaded API ("Our servers are currently
+# overloaded. Please try again later."), whenever in the call it says so.
+OVERLOAD_DELAYS_S = (3.0, 6.0, 12.0, 24.0)
+
+
+def is_overloaded(text: str) -> bool:
+    """Whether an API error says to try again later (``server_is_overloaded``)."""
+    text = text.lower()
+    return "overloaded" in text or "try again later" in text
+
 
 SEARCH_MODES: dict[str, JsonObject] = {
     "live": {"external_web_access": True},
@@ -178,6 +192,10 @@ class _Stalled(RuntimeError):
     """The stream went silent, or ended, before the response completed."""
 
 
+class _Overloaded(RuntimeError):
+    """The API is overloaded and asks to try again later."""
+
+
 class OpenAIResearch:
     """Client of one Responses API endpoint."""
 
@@ -198,9 +216,11 @@ class OpenAIResearch:
         """POST ``/responses`` streamed; the response once it completes.
 
         A search and the answer may take long in total, so the timeout is how
-        long the stream goes without a new event, not the whole call. A
-        failure before the first event is retried once; after it, retrying
-        would pay for the work again.
+        long the stream goes without a new event, not the whole call. An
+        overloaded API is tried again after each pause of
+        ``OVERLOAD_DELAYS_S``, even when it says so mid-stream (it did no
+        work). Any other failure before the first event is retried once;
+        after it, retrying would pay for the work again.
 
         Args:
             body: The request body (``stream`` is set here).
@@ -226,8 +246,11 @@ class OpenAIResearch:
             "Accept": "text/event-stream",
         }
         error = "no attempt"
-        for attempt in range(2):
+        retried = False
+        overloads = 0
+        while True:
             got_event = False
+            overloaded = False
             try:
                 async with self._session.post(
                     f"{self.base_url}/responses",
@@ -243,6 +266,8 @@ class OpenAIResearch:
                         except (ValueError, KeyError, TypeError):
                             message = raw[:300]
                         error = f"HTTP {resp.status}: {message}"
+                        if is_overloaded(message):
+                            raise _Overloaded(error)
                         if resp.status not in RETRY_STATUSES:
                             raise RuntimeError(error)
                     else:
@@ -283,6 +308,9 @@ class OpenAIResearch:
                             done = self._event(event, items)
                             if done is not None:
                                 return done
+            except _Overloaded as e:
+                error = str(e)
+                overloaded = True
             except _Stalled as e:
                 error = str(e)
                 if got_event:
@@ -291,9 +319,20 @@ class OpenAIResearch:
                 error = f"network error: {e!s}" if str(e) else "network error"
                 if got_event:
                     raise RuntimeError(error) from e
-            if attempt == 0:
-                await asyncio.sleep(2)
-        raise RuntimeError(error)
+            if overloaded:
+                if overloads == len(OVERLOAD_DELAYS_S):
+                    raise RuntimeError(f"{error} (tried {overloads + 1} times)")
+                pause = OVERLOAD_DELAYS_S[overloads]
+                overloads += 1
+            else:
+                if retried:
+                    raise RuntimeError(error)
+                retried = True
+                pause = 2.0
+            if deadline is not None and loop.time() + pause >= deadline:
+                raise RuntimeError(error)
+            logger.warning("openai_research: %s; trying again in %.0f s", error, pause)
+            await asyncio.sleep(pause)
 
     @staticmethod
     def _event(event: JsonObject, items: list[JsonObject]) -> JsonObject | None:
@@ -314,11 +353,24 @@ class OpenAIResearch:
         elif kind in ("response.failed", "response.incomplete"):
             response = event.get("response") or {}
             detail = response.get("error") or response.get("incomplete_details")
+            code = ""
             if isinstance(detail, dict):
+                code = str(detail.get("code") or "")
                 detail = detail.get("message") or detail.get("reason") or detail
-            raise RuntimeError(f"response {kind.split('.')[1]}: {detail}")
+            error = f"response {kind.split('.')[1]}: {detail}"
+            if is_overloaded(f"{code} {detail}"):
+                raise _Overloaded(error)
+            raise RuntimeError(error)
         elif kind == "error":
-            raise RuntimeError(f"error: {event.get('message') or event}")
+            # Bare ({"type": "error", "message": ...}) or with an error object.
+            detail = (
+                event.get("error") if isinstance(event.get("error"), dict) else event
+            )
+            message = str(detail.get("message") or event)
+            error = f"error: {message}"
+            if is_overloaded(f"{detail.get('code') or ''} {message}"):
+                raise _Overloaded(error)
+            raise RuntimeError(error)
         return None
 
 

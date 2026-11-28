@@ -21,8 +21,9 @@ AstrBotX（Codex runner）插件：给主 agent 一个 `openai_research` 工具�
 
 请求用流式（`stream: true`）。超时只看"多久没有收到新事件"（`idle_timeout_s`，默认 90 秒），不限制总时长：搜索加作答本来就可能要几十秒到几分钟，只要还在输出就一直等。连接上的 keep-alive 注释行不算新事件。
 
-- 第一个事件之前失败（连不上、限流、5xx、没有任何事件），重试一次；收到事件之后再失败不重试，免得重复计费。
-- `response.failed` / `response.incomplete` / `error` 事件直接返回原因（例如上游过载）。
+- 服务端过载（`Our servers are currently overloaded. Please try again later.`，`server_is_overloaded`）：不管是 HTTP 错误还是流中途的 `response.failed` / `error` 事件，都自动重试，间隔 3 / 6 / 12 / 24 秒，最多 5 次；有总时限时不会等到超出时限。
+- 其他失败在第一个事件之前（连不上、限流、5xx、没有任何事件）重试一次；收到事件之后再失败不重试，免得重复计费。
+- 其余的 `response.failed` / `response.incomplete` / `error` 事件直接返回原因。
 - 在会取消工具的运行里（旧版 AstrBot、`tool_loop_agent`、后台任务），另加总时限 `tool_call_timeout - 10` 秒，赶在被取消前返回。提供 `astrbot_tool_task` 的 Codex 主聊天没有这个限制：超过 `tool_call_timeout` 的调用转为工具任务继续跑，结束后结果回到对话。
 
 ## 长报告
@@ -48,5 +49,5 @@ AstrBotX（Codex runner）插件：给主 agent 一个 `openai_research` 工具�
 ## 测试
 
 ```sh
-python -m pytest tests   # 请求构造、响应解析、长报告、流式（本地假服务：正常、停顿超时、失败、503 重试）
+python -m pytest tests   # 请求构造、响应解析、长报告、流式（本地假服务：正常、停顿超时、失败、503 重试、过载重试）
 ```

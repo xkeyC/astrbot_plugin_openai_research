@@ -148,6 +148,87 @@ async def test_an_overloaded_api_is_tried_again_once():
     assert data["output"] == [ITEM] and len(calls) == 2
 
 
+OVERLOADED = "Our servers are currently overloaded. Please try again later."
+
+
+def _answers(*replies):
+    """A handler giving each call the next of ``replies``: a list of events
+    to stream, or an HTTP status for an overloaded error."""
+    calls = []
+
+    async def handler(req):
+        reply = replies[min(len(calls), len(replies) - 1)]
+        calls.append(1)
+        if isinstance(reply, int):
+            return web.json_response(
+                {"error": {"message": OVERLOADED, "type": "server_error"}}, status=reply
+            )
+        resp = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+        await resp.prepare(req)
+        for event in reply:
+            await resp.write(_sse(event))
+        return resp
+
+    return handler, calls
+
+
+FAILED_OVERLOADED = [
+    {"type": "response.created", "response": {}},
+    {"type": "response.in_progress", "response": {}},
+    {
+        "type": "response.failed",
+        "response": {"error": {"code": "server_is_overloaded", "message": OVERLOADED}},
+    },
+]
+ERROR_OVERLOADED = [
+    {"type": "response.created", "response": {}},
+    {"type": "error", "code": "server_is_overloaded", "message": OVERLOADED},
+]
+COMPLETED = [{"type": "response.completed", "response": {"output": [ITEM]}}]
+
+
+@pytest.mark.asyncio
+async def test_an_overloaded_api_is_tried_again_even_mid_stream(monkeypatch):
+    monkeypatch.setattr("research.OVERLOAD_DELAYS_S", (0.01, 0.01, 0.01, 0.01))
+    handler, calls = _answers(503, FAILED_OVERLOADED, ERROR_OVERLOADED, COMPLETED)
+    runner, client = await _serve(handler)
+    try:
+        data = await client.create({"model": "m"}, idle_s=2.0)
+    finally:
+        await client.close()
+        await runner.cleanup()
+    assert data["output"] == [ITEM] and len(calls) == 4
+
+
+@pytest.mark.asyncio
+async def test_an_api_that_stays_overloaded_is_given_up_on(monkeypatch):
+    monkeypatch.setattr("research.OVERLOAD_DELAYS_S", (0.01, 0.01))
+    handler, calls = _answers(FAILED_OVERLOADED)
+    runner, client = await _serve(handler)
+    try:
+        with pytest.raises(RuntimeError, match="overloaded.*tried 3 times"):
+            await client.create({"model": "m"}, idle_s=2.0)
+    finally:
+        await client.close()
+        await runner.cleanup()
+    assert len(calls) == 3
+
+
+@pytest.mark.asyncio
+async def test_no_pause_runs_past_the_deadline(monkeypatch):
+    monkeypatch.setattr("research.OVERLOAD_DELAYS_S", (5.0,))
+    handler, calls = _answers(FAILED_OVERLOADED, COMPLETED)
+    runner, client = await _serve(handler)
+    started = time.monotonic()
+    try:
+        with pytest.raises(RuntimeError, match="overloaded"):
+            await client.create({"model": "m"}, idle_s=2.0, deadline_s=1.0)
+    finally:
+        await client.close()
+        await runner.cleanup()
+    assert len(calls) == 1 and time.monotonic() - started < 1.5
+
+
 @pytest.mark.asyncio
 async def test_astrbots_proxy_setting_is_followed(monkeypatch):
     """AstrBot puts its proxy in http(s)_proxy / no_proxy; requests follow it."""

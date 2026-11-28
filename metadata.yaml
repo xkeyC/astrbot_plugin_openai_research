@@ -1,5 +1,5 @@
 name: astrbot_plugin_openai_research
-version: 0.1.4
+version: 0.1.5
 author: xkeyC
 description: 用 OpenAI Responses API 自带联网搜索做调研的工具，返回带引用的报告（AstrBotX）
 url: https://github.com/xkeyC/astrbot_plugin_openai_research
